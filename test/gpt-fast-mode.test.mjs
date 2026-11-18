@@ -38,8 +38,8 @@ const endpoints = [
 	{ provider: "openai", api: "openai-responses" },
 	{ provider: "openai-codex", api: "openai-codex-responses" },
 ];
-// Independent expectations: every priority-capable model in the 2026-09-30
-// Codex catalog, plus GPT-5.4 for backwards compatibility.
+// Independent expectations: priority-capable IDs from the 2026-11-18 Codex
+// catalog plus legacy GPT-5.4 and GPT-5.5.
 const modelIds = [
 	"gpt-5.4",
 	"gpt-5.5",
@@ -50,12 +50,15 @@ const modelIds = [
 	"gpt-6-sol",
 	"gpt-6-luna",
 	"gpt-6.1-sol",
+	"gpt-6.1-terra",
+	"gpt-6.2-sol",
+	"gpt-6.2-astra",
 	"gpt-reserve",
 	"codex-auto-review",
 ];
-const newModelIds = modelIds.slice(6);
+const newModelIds = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra"]; // Added since 1.2.0.
 const legacyModels = endpoints.flatMap(({ provider }) =>
-	modelIds.slice(0, 6).map((id) => `${provider}/${id}`),
+	modelIds.filter((id) => !newModelIds.includes(id)).map((id) => `${provider}/${id}`),
 );
 
 function saveConfig(config) {
@@ -264,7 +267,7 @@ test("requires an exact model match and an object payload", () => {
 test("unlisted model variants do not inherit priority support", () => {
 	saveConfig({ enabled: true });
 	for (const endpoint of endpoints) {
-		for (const id of newModelIds.map((id) => `${id}-preview`)) {
+		for (const id of modelIds.map((id) => `${id}-preview`)) {
 			assert.equal(createHarness({ ...endpoint, id }).request(), undefined);
 		}
 	}

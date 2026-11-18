@@ -18,7 +18,7 @@ const CONFIG_PATH = join(getAgentDir(), "extensions", "fast-mode.json");
 const COMMAND_ARGS = ["on", "off", "status"] as const;
 
 // Keep a precise list rather than enabling priority for every Responses model.
-// Includes the current Codex catalog's priority-capable models and legacy GPT-5.4.
+// Includes the current Codex catalog's priority-capable models and legacy GPT-5.4/5.5.
 const PRIORITY_MODEL_IDS = [
 	"gpt-5.4",
 	"gpt-5.5",
@@ -29,6 +29,9 @@ const PRIORITY_MODEL_IDS = [
 	"gpt-6-sol",
 	"gpt-6-luna",
 	"gpt-6.1-sol",
+	"gpt-6.1-terra",
+	"gpt-6.2-sol",
+	"gpt-6.2-astra",
 	"gpt-reserve",
 	"codex-auto-review",
 ] as const;

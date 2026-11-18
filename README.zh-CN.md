@@ -61,16 +61,19 @@ Fast Mode 是服务层设置，与 Pi 的 reasoning/thinking level（推理强�
 
 ## 支持的模型
 
-默认白名单包含：
+`openai` 和 `openai-codex` 默认使用同一份白名单，按完整模型 ID 匹配：
 
-| Provider | 模型 |
+| 系列 | 模型 ID |
 | --- | --- |
-| `openai` | `gpt-5.4`、`gpt-5.5`、`gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna`、`gpt-6-astra`、`gpt-6-sol`、`gpt-6-luna`、`gpt-6.1-sol`、`gpt-reserve`、`codex-auto-review` |
-| `openai-codex` | `gpt-5.4`、`gpt-5.5`、`gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna`、`gpt-6-astra`、`gpt-6-sol`、`gpt-6-luna`、`gpt-6.1-sol`、`gpt-reserve`、`codex-auto-review` |
+| GPT-6.2 | `gpt-6.2-sol`、`gpt-6.2-astra` |
+| GPT-6.1 | `gpt-6.1-sol`、`gpt-6.1-terra` |
+| GPT-6 | `gpt-6-astra`、`gpt-6-sol`、`gpt-6-luna` |
+| GPT-5 | `gpt-5.4`、`gpt-5.5`、`gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna` |
+| Codex 隐藏条目 | `gpt-reserve`、`codex-auto-review` |
 
 模型还必须使用 `openai-responses` 或 `openai-codex-responses` API。其他 Provider、API 和模型请求不会被修改。
 
-此列表覆盖 2026-09-30 核对的 Codex 目录中全部通过 `service_tiers: [{ "id": "priority" }]` 标记支持 Fast 的模型，同时保留 GPT-5.4 的兼容支持。`gpt-reserve` 和 `codex-auto-review` 是隐藏目录条目：扩展不会向 Pi 模型选择器添加模型，使用前需要账户具备权限且模型已在 Pi 中注册。
+此列表覆盖 2026-11-18 核对的 Codex 目录中全部通过 `service_tiers: [{ "id": "priority" }]` 标记支持 Fast 的模型，同时保留对 GPT-5.4 和 GPT-5.5 的兼容。另见 [OpenAI API Fast Mode 指南](https://developers.openai.com/api/docs/guides/fast-mode)。`gpt-reserve` 和 `codex-auto-review` 是隐藏目录条目：扩展不会向 Pi 模型选择器添加模型，使用前需要账户具备权限且模型已在 Pi 中注册。
 
 Priority 服务层最终是否可用由 OpenAI 决定，不同模型、接口或账户可能有所差异。未列入白名单的模型不会仅因使用 Responses API 就自动启用 Priority。
 
@@ -110,7 +113,7 @@ curl -fsSL \
 
 只有在确认模型 API 接受 `service_tier: "priority"` 后，才应将其加入白名单。
 
-### 升级以支持最新模型（1.2.0）
+### 从 1.2.0 升级到 1.3.0
 
 更新通过 GitHub 安装的扩展：
 
@@ -120,11 +123,9 @@ pi update git:github.com/dingdinglz/pi-gpt-fast-extension
 
 如果已有的 `fast-mode.json` 包含 `models` 数组，请删除该字段以使用当前完整默认白名单，或在 `openai/` 和 `openai-codex/` 两个前缀下补充需要的模型：
 
-- `gpt-6-sol`
-- `gpt-6-luna`
-- `gpt-6.1-sol`
-- `gpt-reserve`
-- `codex-auto-review`
+- `gpt-6.2-sol`
+- `gpt-6.2-astra`
+- `gpt-6.1-terra`
 
 扩展不会自动扩大已保存的白名单，以保留自定义限制。保留现有的 `enabled` 和 `showStatus` 值。完整列表见 [`fast-mode.example.json`](fast-mode.example.json)。
 
@@ -160,7 +161,7 @@ rm ~/.pi/agent/extensions/fast-mode.json
 
 ## 兼容性
 
-此前已在 `@earendil-works/pi-coding-agent` 0.84.4 和 0.85.1 上测试。1.2.0 另在 0.99.1 上通过真实 SDK、扩展加载器和两种 Responses API 验证了全部 22 个 Provider/模型组合，使用本地模拟接口，包含 Codex SSE 的 zstd 压缩请求。这些测试验证请求序列化，不验证 OpenAI 线上 Priority 服务层是否可用。
+此前已在 `@earendil-works/pi-coding-agent` 0.84.4 和 0.85.1 上测试。扩展 1.2.0 已在 Pi 0.99.1 上测试。扩展 1.3.0 在 Pi 1.5.2 上通过真实 SDK、扩展加载器和两种 Responses API 验证了全部 28 个 Provider/模型组合，使用本地模拟接口，包含 Codex SSE 的 zstd 压缩请求。这些测试验证请求序列化，不验证 OpenAI 线上 Priority 服务层是否可用。
 
 ## 开发
 
@@ -170,7 +171,7 @@ rm ~/.pi/agent/extensions/fast-mode.json
 npm test
 ```
 
-81 项回归测试使用隔离的临时配置，并模拟 Pi 扩展 API。可选的 SDK 集成测试默认跳过；将 `PI_TEST_PACKAGE_ROOT` 指向已安装的 Pi 0.99.1+ 包即可运行：
+回归测试使用隔离的临时配置，并模拟 Pi 扩展 API。可选的 SDK 集成测试默认跳过；将 `PI_TEST_PACKAGE_ROOT` 指向已安装的 Pi 0.99.1+ 包即可运行：
 
 ```bash
 PI_TEST_PACKAGE_ROOT="$(npm root -g)/@earendil-works/pi-coding-agent" npm test
