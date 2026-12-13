@@ -13,6 +13,7 @@
     "openai/gpt-6.1-terra",
     "openai/gpt-6.2-sol",
     "openai/gpt-6.2-astra",
+    "openai/gpt-6.3-astra",
     "openai/gpt-reserve",
     "openai/codex-auto-review",
     "openai-codex/gpt-5.4",
@@ -27,6 +28,7 @@
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6.2-astra",
+    "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-reserve",
     "openai-codex/codex-auto-review"
   ],

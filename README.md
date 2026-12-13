@@ -65,6 +65,7 @@ The default allowlist uses the same exact IDs for `openai` and `openai-codex`:
 
 | Family | Allowlisted IDs |
 | --- | --- |
+| GPT-6.3 | `gpt-6.3-astra` |
 | GPT-6.2 | `gpt-6.2-sol`, `gpt-6.2-astra` |
 | GPT-6.1 | `gpt-6.1-sol`, `gpt-6.1-terra` |
 | GPT-6 | `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna` |
@@ -73,7 +74,7 @@ The default allowlist uses the same exact IDs for `openai` and `openai-codex`:
 
 The API must also be `openai-responses` or `openai-codex-responses`. Other providers, APIs, and models are left unchanged.
 
-This list covers every model advertising `service_tiers: [{ "id": "priority" }]` in the Codex catalog checked on 2026-11-18, plus legacy GPT-5.4 and GPT-5.5 support. See also [OpenAI's API Fast mode guide](https://developers.openai.com/api/docs/guides/fast-mode). `gpt-reserve` and `codex-auto-review` are hidden catalog entries: the extension does not add models to Pi's model picker, and they must already be available to your account and registered in Pi.
+This list covers every model advertising `service_tiers: [{ "id": "priority" }]` in the Codex catalog checked on 2026-12-13, plus legacy GPT-5.4 and GPT-5.5 support. See also [OpenAI's API Fast mode guide](https://developers.openai.com/api/docs/guides/fast-mode). `gpt-reserve` and `codex-auto-review` are hidden catalog entries: the extension does not add models to Pi's model picker, and they must already be available to your account and registered in Pi.
 
 Availability of the priority tier is ultimately controlled by OpenAI and may vary by model, endpoint, or account. An unlisted model is not automatically eligible just because it uses a Responses API.
 
@@ -113,7 +114,7 @@ Configuration shape (this example restricts fast mode to GPT-6.1 Sol):
 
 Only add a model after confirming that its API accepts `service_tier: "priority"`.
 
-### Upgrading from 1.2.0 to 1.3.0
+### Upgrading from 1.3.0 to 1.4.0
 
 Update a GitHub installation:
 
@@ -121,11 +122,10 @@ Update a GitHub installation:
 pi update git:github.com/dingdinglz/pi-gpt-fast-extension
 ```
 
-If your existing `fast-mode.json` contains a `models` array, remove that field to use the complete current defaults, or add the models you want under both `openai/` and `openai-codex/`:
+If your existing `fast-mode.json` contains a `models` array, remove that field to use the complete current defaults, or add the GPT-6.3 Astra entries for the providers you use:
 
-- `gpt-6.2-sol`
-- `gpt-6.2-astra`
-- `gpt-6.1-terra`
+- `openai/gpt-6.3-astra`
+- `openai-codex/gpt-6.3-astra`
 
 Saved allowlists are not automatically expanded, so custom restrictions remain intact. Keep your existing `enabled` and `showStatus` values. The complete list is in [`fast-mode.example.json`](fast-mode.example.json).
 
@@ -161,7 +161,7 @@ rm ~/.pi/agent/extensions/fast-mode.json
 
 ## Compatibility
 
-Previously tested with `@earendil-works/pi-coding-agent` 0.84.4 and 0.85.1. Version 1.2.0 was tested on 0.99.1. For version 1.3.0 on Pi 1.5.2, all 28 provider/model combinations were verified through the real SDK, extension loader, and both Responses APIs against local mock endpoints, including zstd-compressed Codex SSE requests. These tests verify request serialization, not live OpenAI priority-tier availability.
+Previously tested with `@earendil-works/pi-coding-agent` 0.84.4 and 0.85.1. Version 1.2.0 was tested on 0.99.1. Version 1.3.0 was tested on Pi 1.5.2. For version 1.4.0 on Pi 1.10.0, all 30 provider/model combinations were verified through the real SDK, extension loader, and both Responses APIs against local mock endpoints, including zstd-compressed Codex SSE requests. These tests verify request serialization, not live OpenAI priority-tier availability.
 
 ## Development
 

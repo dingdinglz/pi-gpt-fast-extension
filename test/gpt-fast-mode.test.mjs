@@ -38,7 +38,7 @@ const endpoints = [
 	{ provider: "openai", api: "openai-responses" },
 	{ provider: "openai-codex", api: "openai-codex-responses" },
 ];
-// Independent expectations: priority-capable IDs from the 2026-11-18 Codex
+// Independent expectations: priority-capable IDs from the 2026-12-13 Codex
 // catalog plus legacy GPT-5.4 and GPT-5.5.
 const modelIds = [
 	"gpt-5.4",
@@ -53,10 +53,11 @@ const modelIds = [
 	"gpt-6.1-terra",
 	"gpt-6.2-sol",
 	"gpt-6.2-astra",
+	"gpt-6.3-astra",
 	"gpt-reserve",
 	"codex-auto-review",
 ];
-const newModelIds = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra"]; // Added since 1.2.0.
+const newModelIds = ["gpt-6.3-astra"]; // Added since 1.3.0.
 const legacyModels = endpoints.flatMap(({ provider }) =>
 	modelIds.filter((id) => !newModelIds.includes(id)).map((id) => `${provider}/${id}`),
 );
