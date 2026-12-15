@@ -86,7 +86,7 @@ Priority 服务层最终是否可用由 OpenAI 决定，不同模型、接口或
 ~/.pi/agent/extensions/fast-mode.json
 ```
 
-首次切换状态后会自动创建该文件。也可以将 [`fast-mode.example.json`](fast-mode.example.json) 复制到上述位置进行预配置：
+首次切换状态时会自动创建该文件。默认只保存 `enabled` 和 `showStatus`，白名单随扩展版本更新。**首次安装**时也可以将 [`fast-mode.example.json`](fast-mode.example.json) 复制到上述位置进行预配置：
 
 ```bash
 mkdir -p ~/.pi/agent/extensions
@@ -114,7 +114,7 @@ curl -fsSL \
 
 只有在确认模型 API 接受 `service_tier: "priority"` 后，才应将其加入白名单。
 
-### 从 1.3.0 升级到 1.4.0
+### 从 1.4.0 或更早版本升级
 
 更新通过 GitHub 安装的扩展：
 
@@ -122,18 +122,13 @@ curl -fsSL \
 pi update git:github.com/dingdinglz/pi-gpt-fast-extension
 ```
 
-如果已有的 `fast-mode.json` 包含 `models` 数组，请删除该字段以使用当前完整默认白名单，或按使用的 Provider 补充 GPT-6.3 Astra 条目：
+旧版本切换开关时会把当时的默认白名单写入配置。由于无法区分这份列表和用户主动设置的限制，扩展不会自动扩大已有的 `models` 数组。
 
-- `openai/gpt-6.3-astra`
-- `openai-codex/gpt-6.3-astra`
+1. 先在**所有运行中的 Pi 进程**中执行 `/reload` 或重启，再切换开关，避免旧版本重新写入白名单。
+2. 如需跟随默认白名单更新，只需从 `~/.pi/agent/extensions/fast-mode.json` 中**删除一次 `models` 字段**，保留 `enabled` 和 `showStatus`。如需自定义限制，请保留 `models`，按需添加条目，例如 `openai-codex/gpt-6.3-astra`。
+3. 执行 `/fast status` 刷新配置，该命令不会写入文件。如需开启，再执行 `/fast on`。
 
-扩展不会自动扩大已保存的白名单，以保留自定义限制。保留现有的 `enabled` 和 `showStatus` 值。完整列表见 [`fast-mode.example.json`](fast-mode.example.json)。
-
-然后执行 `/reload` 和 `/fast status`。如果 Fast Mode 尚未开启，再执行 `/fast on`。
-
-**已有会话注意：** 对所有仍在运行 1.1.0 或更早版本扩展的 Pi 进程，务必先执行 `/reload` 或重启，**再使用 `/fast on`、`/fast off` 或 `/fast`**。旧实例可能把缓存的旧白名单写回，覆盖更新后的配置。清空对话不会重新加载扩展代码。如果旧列表已经被写回，请按上文重新补齐模型条目。
-
-从 1.1.1 起，切换开关前会读取最新配置；`/fast status` 也会刷新配置，但不会写入文件，避免覆盖会话启动后修改的白名单和显示设置。
+从 1.4.1 起，省略 `models` 后，`/fast`、`/fast on`、`/fast off` 和 `--fast` 都不会重新写入该字段。显式设置的列表（包括 `[]`）会原样保留。
 
 ## 安全行为
 
@@ -161,7 +156,7 @@ rm ~/.pi/agent/extensions/fast-mode.json
 
 ## 兼容性
 
-此前已在 `@earendil-works/pi-coding-agent` 0.84.4 和 0.85.1 上测试。扩展 1.2.0 已在 Pi 0.99.1 上测试。扩展 1.3.0 已在 Pi 1.5.2 上测试。扩展 1.4.0 在 Pi 1.10.0 上通过真实 SDK、扩展加载器和两种 Responses API 验证了全部 30 个 Provider/模型组合，使用本地模拟接口，包含 Codex SSE 的 zstd 压缩请求。这些测试验证请求序列化，不验证 OpenAI 线上 Priority 服务层是否可用。
+此前已在 `@earendil-works/pi-coding-agent` 0.84.4 和 0.85.1 上测试。扩展 1.2.0 已在 Pi 0.99.1 上测试。扩展 1.3.0 已在 Pi 1.5.2 上测试。扩展 1.4.1 在 Pi 1.10.0 上通过真实 SDK、扩展加载器和两种 Responses API 验证了全部 30 个 Provider/模型组合，使用本地模拟接口，包含 Codex SSE 的 zstd 压缩请求。这些测试验证请求序列化，不验证 OpenAI 线上 Priority 服务层是否可用。
 
 ## 开发
 

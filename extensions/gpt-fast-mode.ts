@@ -37,19 +37,18 @@ const PRIORITY_MODEL_IDS = [
 	"codex-auto-review",
 ] as const;
 
+const DEFAULT_MODELS = ["openai", "openai-codex"].flatMap((provider) =>
+	PRIORITY_MODEL_IDS.map((id) => `${provider}/${id}`),
+);
+
 interface FastModeConfig {
 	enabled: boolean;
-	models: string[];
+	// Only explicit overrides belong on disk. Resolve defaults at eligibility time.
+	models?: string[];
 	showStatus: boolean;
 }
 
-const DEFAULT_CONFIG: FastModeConfig = {
-	enabled: false,
-	models: ["openai", "openai-codex"].flatMap((provider) =>
-		PRIORITY_MODEL_IDS.map((id) => `${provider}/${id}`),
-	),
-	showStatus: true,
-};
+const DEFAULT_CONFIG: FastModeConfig = { enabled: false, showStatus: true };
 
 type ActiveModel = NonNullable<ExtensionContext["model"]>;
 
@@ -78,15 +77,13 @@ function readBoolean(
 }
 
 function loadConfig(ctx: ExtensionContext): FastModeConfig {
-	if (!existsSync(CONFIG_PATH)) {
-		return { ...DEFAULT_CONFIG, models: [...DEFAULT_CONFIG.models] };
-	}
+	if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG };
 
 	try {
 		const parsed: unknown = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 		if (!isRecord(parsed)) throw new Error("the root value must be an object");
 
-		let models = DEFAULT_CONFIG.models;
+		let models: string[] | undefined;
 		if (parsed.models !== undefined) {
 			if (
 				!Array.isArray(parsed.models) ||
@@ -99,7 +96,7 @@ function loadConfig(ctx: ExtensionContext): FastModeConfig {
 
 		return {
 			enabled: readBoolean(parsed.enabled, "enabled", DEFAULT_CONFIG.enabled),
-			models: [...models],
+			...(models !== undefined && { models }),
 			showStatus: readBoolean(
 				parsed.showStatus,
 				"showStatus",
@@ -114,7 +111,7 @@ function loadConfig(ctx: ExtensionContext): FastModeConfig {
 				"warning",
 			);
 		}
-		return { ...DEFAULT_CONFIG, models: [...DEFAULT_CONFIG.models] };
+		return { ...DEFAULT_CONFIG };
 	}
 }
 
@@ -151,11 +148,14 @@ function checkEligibility(
 	if (!model) return { eligible: false, reason: "no model is selected" };
 
 	const key = modelKey(model);
-	if (!config.models.includes(key)) {
-		return {
-			eligible: false,
-			reason: `${key} is not listed in ${CONFIG_PATH}`,
-		};
+	if (!(config.models ?? DEFAULT_MODELS).includes(key)) {
+		if (!config.models) {
+			return { eligible: false, reason: `${key} is not in the default allowlist` };
+		}
+		const hint = DEFAULT_MODELS.includes(key)
+			? '; remove "models" to follow the built-in allowlist, then run /fast status'
+			: "";
+		return { eligible: false, reason: `${key} is not listed in ${CONFIG_PATH}${hint}` };
 	}
 
 	const supportedApi =
@@ -174,10 +174,7 @@ function checkEligibility(
 }
 
 export default function gptFastMode(pi: ExtensionAPI) {
-	let config: FastModeConfig = {
-		...DEFAULT_CONFIG,
-		models: [...DEFAULT_CONFIG.models],
-	};
+	let config: FastModeConfig = { ...DEFAULT_CONFIG };
 	let enabled = false;
 
 	function updateStatus(ctx: ExtensionContext): void {
@@ -195,11 +192,7 @@ export default function gptFastMode(pi: ExtensionAPI) {
 		// Never overwrite its allowlist or UI settings with our cached copy.
 		const latestConfig = loadConfig(ctx);
 		const nextEnabled = change === "toggle" ? !latestConfig.enabled : change;
-		const nextConfig: FastModeConfig = {
-			...latestConfig,
-			enabled: nextEnabled,
-			models: [...latestConfig.models],
-		};
+		const nextConfig = { ...latestConfig, enabled: nextEnabled };
 		if (!saveConfig(nextConfig, ctx)) return false;
 
 		config = nextConfig;

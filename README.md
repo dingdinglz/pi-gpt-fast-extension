@@ -86,7 +86,7 @@ The extension reads and writes:
 ~/.pi/agent/extensions/fast-mode.json
 ```
 
-The file is created automatically after the first state change. To preconfigure it, copy [`fast-mode.example.json`](fast-mode.example.json) to that location:
+The first state change creates this file. By default, it stores only `enabled` and `showStatus`, so the allowlist follows extension updates. To preconfigure a **new** installation, copy [`fast-mode.example.json`](fast-mode.example.json) to that location:
 
 ```bash
 mkdir -p ~/.pi/agent/extensions
@@ -114,7 +114,7 @@ Configuration shape (this example restricts fast mode to GPT-6.1 Sol):
 
 Only add a model after confirming that its API accepts `service_tier: "priority"`.
 
-### Upgrading from 1.3.0 to 1.4.0
+### Upgrading from 1.4.0 or earlier
 
 Update a GitHub installation:
 
@@ -122,18 +122,13 @@ Update a GitHub installation:
 pi update git:github.com/dingdinglz/pi-gpt-fast-extension
 ```
 
-If your existing `fast-mode.json` contains a `models` array, remove that field to use the complete current defaults, or add the GPT-6.3 Astra entries for the providers you use:
+Older versions saved a snapshot of the default allowlist when you toggled fast mode. That snapshot looks just like an intentional restriction, so the extension never expands an existing `models` array automatically.
 
-- `openai/gpt-6.3-astra`
-- `openai-codex/gpt-6.3-astra`
+1. Run `/reload` or restart **every running Pi process** before toggling fast mode. An older process can write the snapshot back.
+2. To follow the defaults, remove **only** `models` from `~/.pi/agent/extensions/fast-mode.json` once. Keep `enabled` and `showStatus`. If you want a custom list instead, keep `models` and add only the entries you want, such as `openai-codex/gpt-6.3-astra`.
+3. Run `/fast status` to refresh without writing the file. Use `/fast on` if needed.
 
-Saved allowlists are not automatically expanded, so custom restrictions remain intact. Keep your existing `enabled` and `showStatus` values. The complete list is in [`fast-mode.example.json`](fast-mode.example.json).
-
-Then run `/reload` and `/fast status`. Use `/fast on` if fast mode is off.
-
-**Already-running sessions:** Reload or restart every Pi process using version 1.1.0 or earlier **before running `/fast on`, `/fast off`, or `/fast`**. Those older instances can overwrite an updated allowlist with their cached configuration. Clearing the conversation does not reload extension code. If the old list was already written back, restore the missing entries as described above.
-
-Starting with 1.1.1, state-changing commands read the latest configuration before saving, and `/fast status` refreshes the configuration without writing it. This preserves allowlist and UI-setting edits made since the session started.
+Starting with 1.4.1, `/fast`, `/fast on`, `/fast off`, and `--fast` leave an omitted `models` field absent. Explicit lists, including `[]`, remain unchanged.
 
 ## Safety Behavior
 
@@ -161,7 +156,7 @@ rm ~/.pi/agent/extensions/fast-mode.json
 
 ## Compatibility
 
-Previously tested with `@earendil-works/pi-coding-agent` 0.84.4 and 0.85.1. Version 1.2.0 was tested on 0.99.1. Version 1.3.0 was tested on Pi 1.5.2. For version 1.4.0 on Pi 1.10.0, all 30 provider/model combinations were verified through the real SDK, extension loader, and both Responses APIs against local mock endpoints, including zstd-compressed Codex SSE requests. These tests verify request serialization, not live OpenAI priority-tier availability.
+Previously tested with `@earendil-works/pi-coding-agent` 0.84.4 and 0.85.1. Version 1.2.0 was tested on 0.99.1. Version 1.3.0 was tested on Pi 1.5.2. For version 1.4.1 on Pi 1.10.0, all 30 provider/model combinations were verified through the real SDK, extension loader, and both Responses APIs against local mock endpoints, including zstd-compressed Codex SSE requests. These tests verify request serialization, not live OpenAI priority-tier availability.
 
 ## Development
 

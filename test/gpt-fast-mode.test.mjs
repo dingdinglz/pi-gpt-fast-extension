@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, beforeEach, test } from "node:test";
+import { modelIds } from "./supported-models.mjs";
 
 // Only getAgentDir is imported at runtime. Keep tests independent of an installed
 // Pi package and never read or write the user's real fast-mode configuration.
@@ -38,25 +39,7 @@ const endpoints = [
 	{ provider: "openai", api: "openai-responses" },
 	{ provider: "openai-codex", api: "openai-codex-responses" },
 ];
-// Independent expectations: priority-capable IDs from the 2026-12-13 Codex
-// catalog plus legacy GPT-5.4 and GPT-5.5.
-const modelIds = [
-	"gpt-5.4",
-	"gpt-5.5",
-	"gpt-5.6-sol",
-	"gpt-5.6-terra",
-	"gpt-5.6-luna",
-	"gpt-6-astra",
-	"gpt-6-sol",
-	"gpt-6-luna",
-	"gpt-6.1-sol",
-	"gpt-6.1-terra",
-	"gpt-6.2-sol",
-	"gpt-6.2-astra",
-	"gpt-6.3-astra",
-	"gpt-reserve",
-	"codex-auto-review",
-];
+const allModels = endpoints.flatMap(({ provider }) => modelIds.map((id) => `${provider}/${id}`));
 const newModelIds = ["gpt-6.3-astra"]; // Added since 1.3.0.
 const legacyModels = endpoints.flatMap(({ provider }) =>
 	modelIds.filter((id) => !newModelIds.includes(id)).map((id) => `${provider}/${id}`),
@@ -114,11 +97,27 @@ function createHarness({
 	};
 }
 
-test("the example allowlist contains every supported model for both providers exactly once", () => {
-	assert.deepEqual(exampleConfig.models, endpoints.flatMap(({ provider }) =>
-		modelIds.map((id) => `${provider}/${id}`),
-	));
-	assert.equal(new Set(exampleConfig.models).size, exampleConfig.models.length);
+test("the example follows the built-in allowlist across upgrades", () => {
+	assert.deepEqual(exampleConfig, { enabled: false, showStatus: true });
+});
+
+test("removing a legacy allowlist restores defaults without pinning them on subsequent writes", async () => {
+	saveConfig({ enabled: true, models: legacyModels });
+	const h = createHarness({ id: "gpt-6.3-astra" });
+	await h.command("status");
+	assert.match(h.notifications.at(-1).message, /remove.*models/i);
+	assert.equal(h.request(), undefined);
+
+	// A user removes the old snapshot while this session is running.
+	saveConfig({ enabled: true, showStatus: false });
+	await h.command("status");
+	assert.equal(h.request().service_tier, "priority");
+	for (const [command, enabled] of [["off", false], ["", true], ["on", true]]) {
+		await h.command(command);
+		assert.deepEqual(readConfig(), { enabled, showStatus: false });
+		assert.equal(h.statuses.size, 0);
+	}
+	assert.equal(createHarness({ id: "gpt-6.3-astra" }).request().service_tier, "priority");
 });
 
 for (const endpoint of endpoints) {
@@ -144,7 +143,7 @@ for (const endpoint of endpoints) {
 		});
 
 		test(`saved configuration works for ${endpoint.provider}/${id}`, () => {
-			saveConfig({ ...exampleConfig, enabled: true });
+			saveConfig({ enabled: true, models: allModels });
 			assert.equal(createHarness({ ...endpoint, id }).request().service_tier, "priority");
 		});
 	}
@@ -162,7 +161,7 @@ for (const endpoint of endpoints) {
 	}
 }
 
-for (const models of [[], ["openai-codex/gpt-5.5"], exampleConfig.models.filter((key) => !key.endsWith("/gpt-6-astra"))]) {
+for (const models of [[], ["openai-codex/gpt-5.5"], allModels.filter((key) => !key.endsWith("/gpt-6-astra"))]) {
 	test(`preserves an explicit allowlist with ${models.length} entries`, async () => {
 		saveConfig({ enabled: true, models });
 		const h = createHarness();
@@ -177,13 +176,13 @@ for (const models of [[], ["openai-codex/gpt-5.5"], exampleConfig.models.filter(
 
 for (const command of ["on", "off", ""]) {
 	test(`/fast ${command || "(toggle)"} preserves configuration changed after startup`, async () => {
-		const legacyModels = exampleConfig.models.filter((key) => !key.endsWith("/gpt-6-astra"));
+		const legacyModels = allModels.filter((key) => !key.endsWith("/gpt-6-astra"));
 		saveConfig({ enabled: true, models: legacyModels, showStatus: true });
 		const h = createHarness();
 		assert.equal(h.request(), undefined);
 
 		// Simulate updating the allowlist while an older session is still open.
-		const updated = { ...exampleConfig, enabled: true, showStatus: false };
+		const updated = { enabled: true, models: allModels, showStatus: false };
 		saveConfig(updated);
 		await h.command(command);
 		assert.deepEqual(readConfig(), { ...updated, enabled: command === "on" });
@@ -195,7 +194,7 @@ for (const command of ["on", "off", ""]) {
 test("/fast status refreshes a changed allowlist without writing the configuration", async () => {
 	saveConfig({ enabled: true, models: ["openai-codex/gpt-5.5"] });
 	const h = createHarness();
-	const updated = { ...exampleConfig, enabled: true };
+	const updated = { enabled: true, models: allModels, showStatus: true };
 	saveConfig(updated);
 	const before = readFileSync(configPath, "utf8");
 	await h.command("status");
@@ -277,9 +276,9 @@ test("unlisted model variants do not inherit priority support", () => {
 test("/fast off persists and --fast is not reapplied on reload or session switches", async () => {
 	const h = createHarness({ fast: true });
 	assert.equal(h.request().service_tier, "priority");
-	assert.equal(readConfig().enabled, true);
+	assert.deepEqual(readConfig(), { ...exampleConfig, enabled: true });
 	await h.command("off");
-	assert.equal(readConfig().enabled, false);
+	assert.deepEqual(readConfig(), exampleConfig);
 	assert.equal(h.statuses.size, 0);
 	for (const reason of ["reload", "new", "resume", "fork"]) {
 		h.emit("session_start", { reason });

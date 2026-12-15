@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { zstdDecompressSync } from "node:zlib";
+import { modelIds } from "./supported-models.mjs";
 
 // Opt in with the installed Pi package root. Ordinary unit tests remain entirely
 // independent of Pi; this suite uses the actual SDK, extension loader and APIs.
@@ -91,15 +92,15 @@ test("Pi SDK sends priority for every allowlisted model through both Responses A
 		{ alg: "none" },
 		{ "https://api.openai.com/auth": { chatgpt_account_id: "test-account" } },
 	].map((part) => Buffer.from(JSON.stringify(part)).toString("base64url")).join(".") + ".test";
-	const example = JSON.parse(readFileSync(new URL("../fast-mode.example.json", import.meta.url), "utf8"));
+	const configPath = join(agentDir, "extensions", "fast-mode.json");
 	const endpoints = [
 		{ provider: "openai", api: "openai-responses", baseUrl: `${baseUrl}/v1`, path: "/v1/responses", apiKey: "sk-test-only" },
 		{ provider: "openai-codex", api: "openai-codex-responses", baseUrl: `${baseUrl}/backend-api`, path: "/backend-api/codex/responses", apiKey: jwt },
 	];
 	const providers = Object.fromEntries(endpoints.map(({ provider, api, baseUrl, apiKey }) => [provider, {
 		api, baseUrl, apiKey,
-		models: example.models.filter((key) => key.startsWith(`${provider}/`)).map((key) => ({
-			id: key.slice(provider.length + 1),
+		models: modelIds.map((id) => ({
+			id,
 			reasoning: true,
 			input: ["text"],
 			contextWindow: 272000,
@@ -153,6 +154,7 @@ test("Pi SDK sends priority for every allowlisted model through both Responses A
 		try {
 			await session.bindExtensions({ mode: "print", onError: (error) => extensionErrors.push(error) });
 			await session.prompt("/fast on");
+			assert.deepEqual(JSON.parse(readFileSync(configPath, "utf8")), { enabled: true, showStatus: true });
 			for (const id of ids) {
 				await t.test(`${endpoint.provider}/${id} request serialization`, async () => {
 					await session.setModel(modelRuntime.getModel(endpoint.provider, id));
@@ -168,6 +170,7 @@ test("Pi SDK sends priority for every allowlisted model through both Responses A
 				});
 			}
 			await session.prompt("/fast off");
+			assert.deepEqual(JSON.parse(readFileSync(configPath, "utf8")), { enabled: false, showStatus: true });
 			const before = requests.length;
 			await session.prompt("Reply with OK.");
 			assert.equal(session.messages.at(-1)?.stopReason, "stop", session.messages.at(-1)?.errorMessage);
